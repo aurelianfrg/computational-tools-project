@@ -1,3 +1,16 @@
+## Python environment setup
+
+Use a virtual environment to ensure compatibility. 
+
+> On vscode, venv creation can be automated by using the Python Environments extension and running the Create Env command from F1 menu.
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate.bat (Windows)
+source .venv/bin/activate (Linux)
+pip install -r requirements.txt
+```
+
 ## Description of the Data Provided
 
 > Translation of the description from the [Data Provider](https://www.data.gouv.fr/datasets/resultats-du-controle-sanitaire-de-leau-distribuee-commune-par-commune) 

@@ -9,7 +9,7 @@ from pathlib import Path
 from time import perf_counter
 
 
-water_analyses_dir = Path("data/water_analyses")
+water_analyses_dir = Path("data")
 for year_analyses in water_analyses_dir.glob("dis-*"):
 
     start = perf_counter()
