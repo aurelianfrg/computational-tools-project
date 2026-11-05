@@ -6,7 +6,7 @@ import pandas as pd
 
 columns = ["NUM_POSTE","NOM_USUEL","LAT","LON","ALTI"]
 
-data_dir = Path("rainfall_data/data")
+data_dir = Path("data/rainfall")
 files = list(data_dir.glob("*.csv"))
 
 if len(files) > 0:
@@ -33,7 +33,7 @@ if len(files) > 0:
                 popup=folium.Popup(station["NOM_USUEL"])
             )
         )
-    map.save("rainfall_data/maps/map.html")
+    map.save("visualization/maps/rainfall_stations.html")
 
 # opening map in browser
 from http.server import HTTPServer, SimpleHTTPRequestHandler
@@ -41,7 +41,7 @@ import webbrowser
 
 ip = "127.0.0.1"
 port = 8000
-url = f"http://{ip}:{port}/rainfall_data/maps/map.html"
+url = f"http://{ip}:{port}/visualization/maps/rainfall_stations.html"
 server = HTTPServer((ip, port), SimpleHTTPRequestHandler)
 webbrowser.open_new(url)
 server.serve_forever()
