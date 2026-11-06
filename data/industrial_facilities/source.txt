@@ -1,0 +1,5 @@
+json obtained by web-scraping this website :
+https://travail-industrie.com/risques-industriels
+
+Seveso sites are industrial sites identified as having an important environmental risk, following european directives after the incident in the facility of the same name.
+There are 2 levels of classification corresponding to the risk level : high "h" or low "b" risk in the json.
