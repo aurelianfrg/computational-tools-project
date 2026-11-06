@@ -4,6 +4,7 @@
 data/underground_water/*
 data/water_quality/*
 data/rainfall/*
+!.gitkeep
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
