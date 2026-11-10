@@ -111,18 +111,18 @@ def _load(filename, mapping, dtypes, columns=None, date_columns=()):
     return df
 
 
-def load_com(columns=None):
-    return _load(f"DIS_COM_UDI_{YEAR}.txt", COM_COLUMNS, COM_DTYPES,
+def load_com(year=YEAR, columns=None):
+    return _load(f"DIS_COM_UDI_{year}.txt", COM_COLUMNS, COM_DTYPES,
                  columns, date_columns=["supply_start_date"])
 
 
-def load_plv(columns=None):
-    return _load(f"DIS_PLV_{YEAR}.txt", PLV_COLUMNS, PLV_DTYPES,
+def load_plv(year=YEAR, columns=None):
+    return _load(f"DIS_PLV_{year}.txt", PLV_COLUMNS, PLV_DTYPES,
                  columns, date_columns=["sampling_date"])
 
 
-def load_result(columns=None):
-    df = _load(f"DIS_RESULT_{YEAR}.txt", RESULT_COLUMNS, RESULT_DTYPES, columns)
+def load_result(year=YEAR, columns=None):
+    df = _load(f"DIS_RESULT_{year}.txt", RESULT_COLUMNS, RESULT_DTYPES, columns)
     if "numeric_value" in df.columns:
         df["numeric_value"] = pd.to_numeric(df["numeric_value"], errors="coerce")
     return df

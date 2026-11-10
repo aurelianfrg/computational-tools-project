@@ -1,3 +1,4 @@
+--extra-index-url https://download.pytorch.org/whl/cu132
 pandas
 numpy
 matplotlib
@@ -6,3 +7,4 @@ ipykernel
 requests
 folium
 tqdm
+mlxtend
