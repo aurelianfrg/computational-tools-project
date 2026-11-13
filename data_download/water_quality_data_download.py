@@ -9,7 +9,7 @@ import io
 from tqdm import tqdm
 
 # limit download to "2025" files
-def rainfall_data_download(file_filter: str = "2025"):
+def water_quality_data_download(file_filter: str = "2025"):
 
     base_url = "https://www.data.gouv.fr/api/2/datasets/5cf8d9ed8b4c4110294c841d/resources/"
     output_dir = Path("data/water_quality")
@@ -79,4 +79,4 @@ def rainfall_data_download(file_filter: str = "2025"):
 
 
 if __name__ == "__main__":
-    rainfall_data_download()
+    water_quality_data_download("2018")
