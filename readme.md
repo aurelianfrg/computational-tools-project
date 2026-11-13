@@ -32,3 +32,34 @@ If the sample is taken from another facility, certain additional fields in the P
 Data files are too big to be used in this state but the might be made significantly smaller by normalizing the information (each anaysis measure row has 2 text descriptions).
 
 We could also exploit the analysis output without looking at each individual measure. DIS_PLV files contain booleans such as bacteriological and chemical conformity to regulations / standards (4 booleans for each analysis). For example, in 2025 there are 12 000 000 measure rows but the results are condensed into only 400 000 pass / not pass rows, so this is definetely a starting point.
+
+# Instructions for the code
+Here is a brief step by step guide through the elements of the code
+
+## 1. Load datasets 
+Some of the datasets are too large to be stored on GitHub. Therefore, we load those datasets locally by running the scripts present in /data_download folder. After running all scripts, new files should appear in the /data folder.
+
+## 2. Preprocessing 
+
+**water_quality_loading** : a script for translating the columns of the water quality datasets to english. Run this script to load the data in your current notebook.
+
+**measures_types_extraction** and **water_quality_sampling** : scripts used for initial water quality dataset analysis and creating smaller samples that can be stored on github.
+
+## 3. Frequent items - core component 1
+Codes for frequent item sets creation and analysis is stored in the /frequent_items folder. 
+
+1) **build_baskets** : this is the first scipt that should be executed. It loads the water quality datasets using the **water_quality_loading** script and builds baskets to be used later. One basket corresponds to one sample but the samples taken into consideration are filtered to include only those, where at least one parameter exceeded the norm. This script also parses the *limits* columns to make it possible to compare the measured parameter value with the defined limit. 
+Returns : **baskets.json** stored in frequent_items/outputs.
+
+2) **apriori_algorithm**: loads baskets created by the previous script and implements the apriori algorithm to find frequent item sets, along with the association rules. Returns : saves 2 csv files **frequent_itemsets** and **association_rules** in frequent_items/outputs
+
+3) **frequent_items_analysis** : the main notebook for analysing the results. It groups items
+into categories (bacteria, pesticides, minerals, ...), plots supports, lift and confidence,
+maps itemsets by department, and examines PFAS exceedances against Seveso industrial facilities.
+
+
+## 4. Clustering - core component 2
+ TO DO 
+
+## 5. Predictions - core component 3
+TO DO
