@@ -6,6 +6,8 @@ data/water_quality/*
 data/rainfall/*
 !.gitkeep
 
+corine_land_cover_44cats.csv
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
