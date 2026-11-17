@@ -13,8 +13,8 @@ QUANT_SUFFIXES: tuple[str, ...] = ("_min", "_max", "_mean")
 
 def cluster_towns(
     df: pd.DataFrame | None = None,
-    data_path: str | Path = "clustering/outputs/town_metrics_2025.csv",
-    output_path: str | Path | None = "clustering/outputs/town_clusters.csv",
+    data_path: str | Path = "clustering/outputs/town_metrics_top20_2025.csv",
+    output_path: str | Path | None = "clustering/outputs/town_top20_clusters.csv",
     k: int = 6,
     metric_types: MetricSuffix | Sequence[MetricSuffix] = ("_mean",),
     random_state: int = 42,
@@ -153,7 +153,7 @@ def cluster_towns(
 
 if __name__ == "__main__":
     # Example usage starting with k = 6[cite: 2]
-    clustered_df, model = cluster_towns(k=6, metric_types="_mean")
+    clustered_df, model = cluster_towns(k=6, metric_types=["_min", "_max", "_mean", "_uncompliant_share"])
     print(f"Clustered {len(clustered_df)} towns into {model.n_clusters} clusters.")
     print("\nTowns per cluster:")
     print(clustered_df["cluster"].value_counts().sort_index())

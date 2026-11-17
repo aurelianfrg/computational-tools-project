@@ -1,6 +1,8 @@
 """
-Aggregates 2025 water quality sample results per town (code_insee),
-with X/2 half-detection-limit substitution for left-censored '<X' results.
+Aggregates 2025 water quality sample results per town (code_insee) for a
+configurable list of target water quality parameters (default: Top 20 most
+widely measured parameters across towns), using the raw numeric_value directly
+from the dataset (no X/2 substitution for left-censored '<X' results).
 
 Output columns (one row per town indexed by code_insee):
   - Quantitative metrics (Class 'N'):
@@ -9,7 +11,6 @@ Output columns (one row per town indexed by code_insee):
       <PARAM>_uncompliant_share
 """
 import os
-import re
 import sys
 from pathlib import Path
 
@@ -51,18 +52,38 @@ from preprocessing.water_quality_loading import (  # noqa: E402
 wql.DATA_DIR = ROOT / "data" / "water_quality"
 SAMPLE_DIR = ROOT / "data_samples" / "dis-2025"
 
+# Default input list: Top 20 most widely measured parameters across towns (93.98% - 100.00% coverage)
+TOP_20_PARAMETERS: list[str] = [
+    "TURBNFU",  # 100.00%
+    "ECOLI",    # 100.00%
+    "CTF",      # 100.00%
+    "STRF",     # 100.00%
+    "GT36_44",  # 100.00%
+    "GT22_68",  # 100.00%
+    "CDT25",    # 100.00%
+    "PH",       # 100.00%
+    "TEAU",     #  99.67%
+    "NO2",      #  99.55%
+    "CL2LIB",   #  98.97%
+    "ODQ",      #  98.90% (qualitative)
+    "NO3",      #  97.69%
+    "NH4",      #  97.53%
+    "CL2TOT",   #  96.88%
+    "ASP",      #  95.48% (qualitative)
+    "TH",       #  95.22%
+    "CL",       #  94.54%
+    "SO4",      #  94.53%
+    "TAC",      #  93.98%
+]
+
 RESULT_COLS = [
     "sampling_reference",
     "water_parameter_code",
     "parameter_quality_class",
-    "raw_result",
     "numeric_value",
     "quality_limit",
     "quality_reference_value",
 ]
-
-# Matches left-censored detection strings like "<10", "< 0,05", "<0.1"
-_LT_RE = re.compile(r"^\s*<\s*(\d+(?:[.,]\d+)?)\s*$")
 
 
 def load_sample_com(columns=None):
@@ -95,28 +116,6 @@ def load_sample_result(columns=None):
     if "numeric_value" in df.columns:
         df["numeric_value"] = pd.to_numeric(df["numeric_value"], errors="coerce")
     return df
-
-
-def substitute_half_detection_limit(df_result: pd.DataFrame) -> pd.Series:
-    """
-    Replaces left-censored '<X' results in raw_result with X / 2.0
-    for quantitative (Class 'N') parameters. All other values keep numeric_value.
-    """
-    val = df_result["numeric_value"].copy()
-    is_quant = df_result["parameter_quality_class"].eq("N")
-    raw = df_result["raw_result"].astype("string")
-
-    # Pre-filter to strings starting with '<' so regex runs only on censored rows
-    starts_lt = is_quant & raw.str.lstrip().str.startswith("<", na=False)
-    extracted = raw[starts_lt].str.extract(_LT_RE)[0]
-    has_num = extracted.notna()
-
-    idx_to_replace = extracted[has_num].index
-    half_vals = (
-        extracted[has_num].str.replace(",", ".", regex=False).astype(float) / 2.0
-    )
-    val.loc[idx_to_replace] = half_vals
-    return val
 
 
 def compute_uncompliant_flag(df_result: pd.DataFrame) -> pd.Series:
@@ -185,38 +184,43 @@ def build_sample_to_town_map(via_network: bool = True, use_sample: bool = False)
     return sample_towns[["sampling_reference", "code_insee"]].drop_duplicates()
 
 
-def build_town_metrics_dataset(
-    parameters: list[str] | None = None,
-    min_sample_coverage: float = 0.0,
+def build_selected_town_dataset(
+    target_parameters: list[str] = TOP_20_PARAMETERS,
     via_network: bool = True,
     use_sample: bool = False,
-    output_path: Path | str | None = ROOT / "clustering" / "outputs" / "town_metrics_2025.csv",
+    output_path: Path | str | None = ROOT / "clustering" / "outputs" / "town_metrics_top20_2025.csv",
 ) -> pd.DataFrame:
     """
-    Builds the aggregated town-level dataset (rows = code_insee, columns = metric statistics)
-    and exports it as a CSV file.
+    Builds the aggregated town-level dataset (rows = code_insee) restricted strictly
+    to `target_parameters`, using the dataset's raw `numeric_value` directly:
+      - Quantitative metrics (Class 'N'): <PARAM>_mean, <PARAM>_min, <PARAM>_max, <PARAM>_uncompliant_share
+      - Qualitative metrics (Class 'O'): <PARAM>_uncompliant_share
     """
+    if not target_parameters:
+        raise ValueError("`target_parameters` must contain at least one parameter code.")
+
+    # Preserve order while deduplicating parameter codes
+    target_parameters = list(dict.fromkeys(p.strip().upper() for p in target_parameters))
+
     print(f"1. Loading sample-to-town mapping (use_sample={use_sample})...")
     sample_towns = build_sample_to_town_map(via_network=via_network, use_sample=use_sample)
     n_total_samples = sample_towns["sampling_reference"].nunique()
     print(f"   Mapped {n_total_samples:,} samples across {sample_towns['code_insee'].nunique():,} towns.")
 
-    print("2. Loading RESULT data, applying X/2 substitution for '<X', and computing compliance...")
+    print(f"2. Loading RESULT data filtered to {len(target_parameters)} target parameters...")
     res_loader = load_sample_result if use_sample else load_result
     df = res_loader(columns=RESULT_COLS)
 
-    if parameters is not None:
-        df = df[df["water_parameter_code"].isin(parameters)].copy()
+    df = df[df["water_parameter_code"].isin(target_parameters)].copy()
+    if hasattr(df["water_parameter_code"], "cat"):
         df["water_parameter_code"] = df["water_parameter_code"].cat.remove_unused_categories()
-    elif min_sample_coverage > 0.0:
-        min_count = int(min_sample_coverage * n_total_samples)
-        counts = df.groupby("water_parameter_code", observed=True)["sampling_reference"].nunique()
-        keep_codes = counts[counts >= min_count].index
-        df = df[df["water_parameter_code"].isin(keep_codes)].copy()
-        df["water_parameter_code"] = df["water_parameter_code"].cat.remove_unused_categories()
-        print(f"   Filtered to {len(keep_codes)} metrics with >= {min_sample_coverage:.0%} sample coverage.")
 
-    df["substituted_value"] = substitute_half_detection_limit(df)
+    found_params = set(df["water_parameter_code"].dropna().unique())
+    missing_params = [p for p in target_parameters if p not in found_params]
+    if missing_params:
+        print(f"   Warning: {len(missing_params)} requested parameters not found in data: {missing_params}")
+
+    print("3. Computing compliance flags using dataset numeric_value...")
     df["uncompliant"] = compute_uncompliant_flag(df)
 
     df = df[
@@ -224,12 +228,12 @@ def build_town_metrics_dataset(
             "sampling_reference",
             "water_parameter_code",
             "parameter_quality_class",
-            "substituted_value",
+            "numeric_value",
             "uncompliant",
         ]
     ]
 
-    print("3. Joining sample results with towns (code_insee)...")
+    print("4. Joining sample results with towns (code_insee)...")
     merged = df.merge(sample_towns, on="sampling_reference", how="inner")
 
     is_qual = merged["parameter_quality_class"].eq("O") | merged["water_parameter_code"].isin(
@@ -240,13 +244,14 @@ def build_town_metrics_dataset(
 
     parts = []
     if len(quant_df):
-        quant_df["water_parameter_code"] = quant_df["water_parameter_code"].cat.remove_unused_categories()
+        if hasattr(quant_df["water_parameter_code"], "cat"):
+            quant_df["water_parameter_code"] = quant_df["water_parameter_code"].cat.remove_unused_categories()
         quant_agg = (
             quant_df.groupby(["code_insee", "water_parameter_code"], observed=True)
             .agg(
-                mean=("substituted_value", "mean"),
-                min=("substituted_value", "min"),
-                max=("substituted_value", "max"),
+                mean=("numeric_value", "mean"),
+                min=("numeric_value", "min"),
+                max=("numeric_value", "max"),
                 uncompliant_share=("uncompliant", "mean"),
             )
             .unstack("water_parameter_code")
@@ -255,7 +260,8 @@ def build_town_metrics_dataset(
         parts.append(quant_agg)
 
     if len(qual_df):
-        qual_df["water_parameter_code"] = qual_df["water_parameter_code"].cat.remove_unused_categories()
+        if hasattr(qual_df["water_parameter_code"], "cat"):
+            qual_df["water_parameter_code"] = qual_df["water_parameter_code"].cat.remove_unused_categories()
         qual_agg = (
             qual_df.groupby(["code_insee", "water_parameter_code"], observed=True)
             .agg(uncompliant_share=("uncompliant", "mean"))
@@ -265,9 +271,17 @@ def build_town_metrics_dataset(
         parts.append(qual_agg)
 
     town_df = pd.concat(parts, axis=1)
-    town_df = town_df.sort_index(axis=0).sort_index(axis=1)
+
+    # Order columns cleanly in the exact order of `target_parameters`
+    ordered_cols = []
+    for param in target_parameters:
+        for stat in ("mean", "min", "max", "uncompliant_share"):
+            col_name = f"{param}_{stat}"
+            if col_name in town_df.columns and not town_df[col_name].isna().all():
+                ordered_cols.append(col_name)
+
+    town_df = town_df[ordered_cols].sort_index(axis=0)
     town_df.index.name = "code_insee"
-    town_df = town_df.dropna(axis=1, how="all")
 
     print(f"Done! Final town dataset shape: {town_df.shape[0]:,} towns x {town_df.shape[1]:,} columns.")
 
@@ -281,10 +295,9 @@ def build_town_metrics_dataset(
 
 
 if __name__ == "__main__":
-    # Full 2025 dataset (use min_sample_coverage=0.20 for the 25 routine metrics, or 0.0 for all)
-    df_towns = build_town_metrics_dataset(
+    df_towns = build_selected_town_dataset(
+        target_parameters=TOP_20_PARAMETERS,
         use_sample=False,
-        min_sample_coverage=0.00,
-        output_path=ROOT / "clustering" / "outputs" / "town_metrics_2025.csv",
+        output_path=ROOT / "clustering" / "outputs" / "town_metrics_top20_2025.csv",
     )
     print(df_towns.iloc[:5, :8])
