@@ -1,5 +1,5 @@
 """
-Frequent items: Apriori and association rules on baskets from build_baskets.py.
+This code runs the apriori algorithm on the baskets built in buildbaskets.py and returns the frequent itemsets with association rules
 
 """
 import inspect
@@ -13,35 +13,25 @@ from mlxtend.preprocessing import TransactionEncoder
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from frequent_items.build_baskets import OUTPUT_PATH, load_baskets  # noqa: E402
+from frequent_items.build_baskets import OUTPUT_PATH, load_baskets  
 
 OUTPUT_DIR = OUTPUT_PATH.parent
 
 
-# An itemset is "frequent" if it occurs in at least MIN_SUPPORT of the baskets.
+
 MIN_SUPPORT = 0.005
-# A rule is kept if the right-hand side occurs in at least this share of
-# baskets that contain the left-hand side.
 MIN_CONFIDENCE = 0.3
 
 
 
 def to_onehot(baskets):
-    """List of baskets -> True/False frame: row = basket, column = item."""
     te = TransactionEncoder()
     matrix = te.fit_transform(baskets)
     return pd.DataFrame(matrix, columns=te.columns_)
 
 
 def find_frequent_itemsets(onehot, n_samples_total, min_support=MIN_SUPPORT):
-    """Runs Apriori. Returns a frame with columns:
-
-        itemsets     - set of items (frozenset)
-        length       - number of items in the set
-        count        - number of baskets containing the set
-        support      - share of baskets (samples with a problem)
-        support_all  - share of all samples in PLV
-    """
+    """Runs Apriori from the package """
 
     itemsets = apriori(onehot, min_support=min_support, use_colnames=True)
     n_baskets = len(onehot)
@@ -52,22 +42,13 @@ def find_frequent_itemsets(onehot, n_samples_total, min_support=MIN_SUPPORT):
 
 
 def find_rules(itemsets, n_baskets, min_confidence=MIN_CONFIDENCE):
-    """Builds rules X -> Y from frequent itemsets. Returns a frame with columns:
-
-        antecedents, consequents - left (X) and right (Y) side of the rule
-        support                  - how often X and Y occur together
-        confidence               - P(Y | X)
-        lift                     - confidence / support(Y); > 1 = association
-    """
-    kwargs = dict(metric="confidence", min_threshold=min_confidence)
-    # Newer mlxtend versions require the number of baskets (num_itemsets).
-    if "num_itemsets" in inspect.signature(association_rules).parameters:
-        kwargs["num_itemsets"] = n_baskets
-
-    rules = association_rules(itemsets[["support", "itemsets"]], **kwargs)
+    """Builds rules X -> Y from frequent itemsets, sorted by lift."""
+    rules = association_rules(itemsets[["support", "itemsets"]],
+                              num_itemsets=n_baskets,
+                              metric="confidence", min_threshold=min_confidence)
     columns = ["antecedents", "consequents", "antecedent support",
                "consequent support", "support", "confidence", "lift"]
-    return rules[columns].sort_values("lift", ascending=False).reset_index(drop=True)
+    return rules[columns].sort_values("lift", ascending=False, ignore_index=True)
 
 
 #helpers to make the output more readable
@@ -94,8 +75,6 @@ if __name__ == "__main__":
     print(f"\nFrequent itemsets (min_support={MIN_SUPPORT}): {len(itemsets)}")
     print(itemsets["length"].value_counts().sort_index().to_string())
 
-    pd.set_option("display.max_colwidth", None)
-    pd.set_option("display.width", 200)
 
     multi = itemsets[itemsets["length"] >= 2]
     print("\nMost frequent itemsets with at least 2 items:")

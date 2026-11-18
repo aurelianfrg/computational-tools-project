@@ -1,7 +1,7 @@
 """
-Frequent items on water quality data: building baskets.
+Script for building baskets 
 
-Basket = one sample (sampling_reference).
+Basket = one sample (sampling_reference) with at least one abnormality 
 Item   = one abnormality in the sample, e.g. ECOLI_LIM_HIGH, PH_REF_LOW, ASP_ABNORMAL.
 
 
@@ -81,9 +81,6 @@ def load_filtered_results(keep_qualitative=True):
 
 def parse_bounds(text):
     """Converts limit text into (lower_bound, upper_bound).
-
-    '<=0,1 µg/L'            -> (nan, 0.1)
-    '>=6,5 et <=9 unité pH' -> (6.5, 9.0)
     """
     if any(p in text for p in NON_COMPARABLE_LIMITS):
         return float("nan"), float("nan")
@@ -96,9 +93,6 @@ def parse_bounds(text):
 
 def parse_limits(df):
     """Adds bound columns to df: lim_lo, lim_hi, ref_lo, ref_hi.
-
-    NaN = the bound does not exist. Returns a dict {column: table text -> (lo, hi)}
-    to check the parsing.
     """
     tables = {}
     for col, prefix in [("quality_limit", "lim"), ("quality_reference_value", "ref")]:
@@ -119,11 +113,10 @@ def make_items(df):
     """Turns exceedances into items. Returns a frame (sampling_reference, item)
     only for rows that produced an item.
 
-    One row produces at most one item. Order of conditions = priority:
-    qualitative "anormal" result (only QUALITATIVE_PARAMETERS and value 1;
-    2 = "Non mesuré" is not an abnormality), then legal limit,
-    then reference value.
-    Comparison with NaN gives False, so missing bounds are skipped.
+    priority:
+    qualitative "anormal" result (only QUALITATIVE_PARAMETERS and value 1), 
+    2. legal limit, (more important than reference value)
+    3.  reference value.
     """
     v = df["numeric_value"]
     qualitative = df["water_parameter_code"].isin(QUALITATIVE_PARAMETERS).to_numpy()
@@ -150,8 +143,6 @@ def make_items(df):
 
 def build_baskets(items):
     """Groups items by sample. Returns a Series: sampling_reference -> list of items.
-
-    set removes duplicates (the same parameter measured twice in one sample).
     """
     return items.groupby("sampling_reference")["item"].agg(lambda s: sorted(set(s)))
 
@@ -175,7 +166,6 @@ def save_baskets(baskets, n_samples_total, path=OUTPUT_PATH):
 
 
 def load_baskets(path=OUTPUT_PATH):
-    """Loads saved baskets. Returns (dict id -> list of items, number of all samples)."""
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
     return data["baskets"], data["n_samples_total"]
