@@ -5,7 +5,6 @@ This code runs the apriori algorithm on the baskets built in buildbaskets.py and
 import inspect
 import sys
 from pathlib import Path
-
 import pandas as pd
 from mlxtend.frequent_patterns import apriori, association_rules
 from mlxtend.preprocessing import TransactionEncoder
@@ -21,7 +20,6 @@ OUTPUT_DIR = OUTPUT_PATH.parent
 
 MIN_SUPPORT = 0.005
 MIN_CONFIDENCE = 0.3
-
 
 
 def to_onehot(baskets):
@@ -65,30 +63,12 @@ def readable(df, set_columns):
 
 if __name__ == "__main__":
     baskets_dict, n_total = load_baskets()
-    baskets = list(baskets_dict.values())
-    print(f"Baskets: {len(baskets):,}, all samples: {n_total:,}")
-
-    onehot = to_onehot(baskets)
-    print(f"Distinct items: {onehot.shape[1]}")
-
+    onehot = to_onehot(list(baskets_dict.values()))
+    
     itemsets = find_frequent_itemsets(onehot, n_total)
-    print(f"\nFrequent itemsets (min_support={MIN_SUPPORT}): {len(itemsets)}")
-    print(itemsets["length"].value_counts().sort_index().to_string())
-
-
-    multi = itemsets[itemsets["length"] >= 2]
-    print("\nMost frequent itemsets with at least 2 items:")
-    print(readable(multi, ["itemsets"]).head(20).to_string(index=False))
-
     rules = find_rules(itemsets, len(onehot))
-    print(f"\nRules (min_confidence={MIN_CONFIDENCE}): {len(rules)}")
-    print("\nRules with the highest lift:")
-    print(readable(rules, ["antecedents", "consequents"])
-          [["antecedents", "consequents", "support", "confidence", "lift"]]
-          .head(20).round(3).to_string(index=False))
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     readable(itemsets, ["itemsets"]).to_csv(OUTPUT_DIR / "frequent_itemsets.csv", index=False)
     readable(rules, ["antecedents", "consequents"]).to_csv(
         OUTPUT_DIR / "association_rules.csv", index=False)
-    print(f"\nSaved frequent_itemsets.csv and association_rules.csv to {OUTPUT_DIR}")

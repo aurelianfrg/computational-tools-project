@@ -4,13 +4,11 @@ Script for building baskets
 Basket = one sample (sampling_reference) with at least one abnormality 
 Item   = one abnormality in the sample, e.g. ECOLI_LIM_HIGH, PH_REF_LOW, ASP_ABNORMAL.
 
-
 """
 import json
 import re
 import sys
 from pathlib import Path
-
 import numpy as np
 import pandas as pd
 
@@ -19,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 
 from preprocessing.water_quality_loading import load_plv, load_result  # noqa: E402
 
-OUTPUT_PATH = ROOT / "frequent_items" / "outputs" / "baskets.json"
+OUTPUT_PATH = ROOT/"frequent_items"/"outputs"/"baskets.json"
 
 # Columns needed to build items (translated names).
 COLUMNS = [
@@ -43,12 +41,11 @@ _LO_RE = re.compile(r">=?\s*" + _NUM)
 _HI_RE = re.compile(r"<=?\s*" + _NUM)
 
 
-def load_filtered_results(keep_qualitative=True):
+def load_filtered_results():
     """Loads RESULT with the needed columns and removes rows without limits.
 
-    A row is kept if it has a legal limit or a reference value. With
-    keep_qualitative=True, verified qualitative parameters from
-    QUALITATIVE_PARAMETERS (appearance, odour, taste) are kept as well: they
+    A row is kept if it has a legal limit or a reference value
+    qualitative parameters from are kept as well: they
     have no limits, but an "anormal" result is also an abnormality.
     Rows without a numeric value (cannot be compared) and without a parameter
     code (no item name can be built) are removed too.
@@ -56,16 +53,7 @@ def load_filtered_results(keep_qualitative=True):
     df = load_result(columns=COLUMNS)
     n_all = len(df)
 
-    keep = df["quality_limit"].notna() | df["quality_reference_value"].notna()
-    if keep_qualitative:
-        keep |= df["water_parameter_code"].isin(QUALITATIVE_PARAMETERS)
-
-    # Check: qualitative parameters without limits that are skipped (not verified).
-    skipped = df[~keep & df["parameter_quality_class"].eq("O")]
-    if len(skipped):
-        print("Skipped qualitative parameters without limits (not in QUALITATIVE_PARAMETERS):")
-        print(skipped["water_parameter_code"].value_counts().loc[lambda s: s > 0]
-              .head(15).to_string())
+    keep = df["quality_limit"].notna() | df["quality_reference_value"].notna() | df['water_parameter_code'].isin(["ASP",'ODQ','SAVQ'])
 
     no_value = keep & df["numeric_value"].isna()
     no_code = keep & df["water_parameter_code"].isna()
@@ -142,7 +130,7 @@ def make_items(df):
 
 
 def build_baskets(items):
-    """Groups items by sample. Returns a Series: sampling_reference -> list of items.
+    """Groups items by sample to create a basket
     """
     return items.groupby("sampling_reference")["item"].agg(lambda s: sorted(set(s)))
 
@@ -174,24 +162,8 @@ def load_baskets(path=OUTPUT_PATH):
 if __name__ == "__main__":
     df = load_filtered_results()
     tables = parse_limits(df)
-    for col, table in tables.items():
-        unparsed = table[table["lo"].isna() & table["hi"].isna()]
-        if len(unparsed):
-            print(f"{col}: limits without bounds (skipped): {list(unparsed.index)}")
-
     items = make_items(df)
     baskets = build_baskets(items)
     n_total = count_all_samples()
-
-    sizes = baskets.str.len()
-    print(f"\nAll samples (PLV):               {n_total:,}")
-    print(f"Baskets (samples with items):    {len(baskets):,} ({len(baskets) / n_total:.1%})")
-    print(f"Baskets with at least 2 items:   {(sizes >= 2).sum():,}")
-    print("\nBasket size distribution:")
-    print(sizes.value_counts().sort_index().head(10).to_string())
-    print("\nMost frequent items:")
-    print(items["item"].value_counts().head(20).to_string())
-    print("\nExample baskets:")
-    print(baskets[sizes >= 2].head(10).to_string())
 
     save_baskets(baskets, n_total)
