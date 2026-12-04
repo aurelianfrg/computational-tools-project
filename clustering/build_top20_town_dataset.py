@@ -1,8 +1,7 @@
 """
 Aggregates 2025 water quality sample results per town (code_insee) for a
 configurable list of target water quality parameters (default: Top 20 most
-widely measured parameters across towns), using the raw numeric_value directly
-from the dataset (no X/2 substitution for left-censored '<X' results).
+widely measured parameters across towns).
 
 Output columns (one row per town indexed by code_insee):
   - Quantitative metrics (Class 'N'):
@@ -18,16 +17,7 @@ import numpy as np
 import pandas as pd
 
 
-def find_repo_root() -> Path:
-    """Finds computational-tools-project/ whether run from a .py file or a Jupyter notebook."""
-    start = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd().resolve()
-    for path in [start, *start.parents]:
-        if (path / "preprocessing").is_dir():
-            return path
-    raise RuntimeError(f"Could not locate repo root ('preprocessing/' folder) from {start}")
-
-
-ROOT = find_repo_root()
+ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
 sys.path.insert(0, str(ROOT))
 
@@ -220,7 +210,7 @@ def build_selected_town_dataset(
     if missing_params:
         print(f"   Warning: {len(missing_params)} requested parameters not found in data: {missing_params}")
 
-    print("3. Computing compliance flags using dataset numeric_value...")
+    print("3. Computing compliance flags using dataset numeric_value")
     df["uncompliant"] = compute_uncompliant_flag(df)
 
     df = df[
@@ -283,7 +273,7 @@ def build_selected_town_dataset(
     town_df = town_df[ordered_cols].sort_index(axis=0)
     town_df.index.name = "code_insee"
 
-    print(f"Done! Final town dataset shape: {town_df.shape[0]:,} towns x {town_df.shape[1]:,} columns.")
+    print(f"Final town dataset shape: {town_df.shape[0]:,} towns x {town_df.shape[1]:,} columns.")
 
     if output_path is not None:
         output_path = Path(output_path)
