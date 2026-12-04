@@ -40,7 +40,7 @@ Some of the datasets are too large to be stored on GitHub. Therefore, we load th
 
 ## 2. Data exploration - notebooks/ and visualization/ 
 
-In the first part of the project we downloaded the data samples, then the whole datasets and analyzed the available columns and possibilties. Codes related to initial data analysis are in notebooks/ and visualization/ folders. 
+In the first part of the project we downloaded the data samples, then the whole datasets and analyzed the available columns and possibilities. Codes related to initial data analysis are in notebooks/ and visualization/ folders. 
 
 1. **[notebooks/initial_data_analysis_full_2025_set.ipynb](notebooks/initial_data_analysis_full_2025_set.ipynb)** : analysis of available columns and initial translation to English (later implemented in the preprocessing pipeline), checking for datasets statistics, initial plots, brain storming about subsequent parts. 
 
@@ -58,7 +58,7 @@ In the first part of the project we downloaded the data samples, then the whole 
 **[measure_types_extraction.py](preprocessing/measures_types_extraction.py)** and **[water_quality_sampling.py](preprocessing/water_quality_sampling.py)** : scripts used for initial water quality dataset analysis and creating smaller samples that can be stored on github. (not used after that)
 
 ## 4. Frequent items (core component 1) - frequent_items/
-Codes for frequent item sets creation and analysis is stored in the /frequent_items folder. 
+Codes for frequent item sets creation and analysis are stored in the /frequent_items folder. 
 
 1) **[build_baskets.py](frequent_items/build_baskets.py)** : this is the first scipt that should be executed. It loads the water quality datasets using the **water_quality_loading** script and builds baskets to be used later. One basket corresponds to one sample but the samples taken into consideration are filtered to include only those, where at least one parameter exceeded the norm. This script also parses the *limits* columns to make it possible to compare the measured parameter value with the defined limit. 
 Returns : **baskets.json** stored in frequent_items/outputs.
