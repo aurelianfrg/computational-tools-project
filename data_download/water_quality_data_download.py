@@ -79,4 +79,4 @@ def water_quality_data_download(file_filter: str = "2025"):
 
 
 if __name__ == "__main__":
-    water_quality_data_download("2018")
+    water_quality_data_download()

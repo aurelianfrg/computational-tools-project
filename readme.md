@@ -62,4 +62,7 @@ maps itemsets by department, and examines PFAS exceedances against Seveso indust
  TO DO 
 
 ## 5. Predictions - core component 3
-TO DO
+
+Initial exploration work was done in the [exploration notebook](predictions/exploration.ipynb) and consisted of monthly water quality compliance prediction model based on weather data. It turned out to be unsuccesful and does not appear in the final report.
+
+Main work is in [town profiling notebook](predictions/town_profiling.ipynb) and consists of predicting town profiles' labels obtained in the clustering part. Default labels used are the ones stored in output CSV at the end of the [clustering notebook](clustering/clustering.ipynb).
