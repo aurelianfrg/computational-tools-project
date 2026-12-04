@@ -28,7 +28,7 @@ If the sample is taken from another facility, certain additional fields in the P
 
 ## Comments on data exploitabiility
 
-Data files are too big to be used in this state but the might be made significantly smaller by normalizing the information (each anaysis measure row has 2 text descriptions).
+Data files are too big to be used in this state but they might be made significantly smaller by normalizing the information (each anaysis measure row has 2 text descriptions).
 
 We could also exploit the analysis output without looking at each individual measure. DIS_PLV files contain booleans such as bacteriological and chemical conformity to regulations / standards (4 booleans for each analysis). For example, in 2025 there are 12 000 000 measure rows but the results are condensed into only 400 000 pass / not pass rows, so this is definetely a starting point.
 
@@ -71,7 +71,7 @@ maps itemsets by department, and examines PFAS exceedances against Seveso indust
 
 
 ## 5. Clustering (core component 2) - clustering/
-1. **[build_top20_townn_dataset.py](clustering/build_top20_town_dataset.py)** :
+1. **[build_top20_town_dataset.py](clustering/build_top20_town_dataset.py)** :
 script to aggregate the water quality dataset into per-town statistics before running clustering algorithms. Creates **clustering/outputs/town_metrics_top20_2025.csv** (was redone after table exploration in the notebook below to include only 20 top parameters)
 
 2. **[clustering_exploration.ipynb](clustering/clustering_exploration.ipynb)** : Notebook used to analyze the aggregated dataset and evaluate which parameters are suitable for clustering. The analysis showed that the full table has many missing values, so we restricted it to the 20 most widely measured parameters.
