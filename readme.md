@@ -2,7 +2,6 @@
 
 Use a virtual environment to ensure compatibility. 
 
-> On vscode, venv creation can be automated by using the Python Environments extension and running the Create Env command from F1 menu.
 
 ```bash
 python -m venv .venv
@@ -36,33 +35,57 @@ We could also exploit the analysis output without looking at each individual mea
 # Instructions for the code
 Here is a brief step by step guide through the elements of the code
 
-## 1. Load datasets 
+## 1. Load datasets - data_download/ 
 Some of the datasets are too large to be stored on GitHub. Therefore, we load those datasets locally by running the scripts present in /data_download folder. After running all scripts, new files should appear in the /data folder.
 
-## 2. Preprocessing 
+## 2. Data exploration - notebooks/ and visualization/ 
 
-**water_quality_loading** : a script for translating the columns of the water quality datasets to english. Run this script to load the data in your current notebook.
+In the first part of the project we downloaded the data samples, then the whole datasets and analyzed the available columns and possibilties. Codes related to initial data analysis are in notebooks/ and visualization/ folders. 
 
-**measures_types_extraction** and **water_quality_sampling** : scripts used for initial water quality dataset analysis and creating smaller samples that can be stored on github.
+1. **[notebooks/initial_data_analysis_full_2025_set.ipynb](notebooks/initial_data_analysis_full_2025_set.ipynb)** : analysis of available columns and initial translation to English (later implemented in the preprocessing pipeline), checking for datasets statistics, initial plots, brain storming about subsequent parts. 
 
-## 3. Frequent items - core component 1
+2. **[notebooks/data_analysis_report.ipynb](notebooks/data_analysis_report.ipynb)** : separate notebook to create specific plots to be put on the final report.
+
+3. **[visualization/rainfall_stations_visualization.py](visualization/rainfall_stations_visualization.py)** : file for exploring the plotting possibilities using interactive maps
+
+
+
+
+## 3. Preprocessing - preprocessing/
+
+**[water_quality_loading.py](preprocessing/water_quality_loading.py)** : a script for translating the columns of the water quality datasets to english. Run this script to load the data in your current notebook.
+
+**[measure_types_extraction.py](preprocessing/measures_types_extraction.py)** and **[water_quality_sampling.py](preprocessing/water_quality_sampling.py)** : scripts used for initial water quality dataset analysis and creating smaller samples that can be stored on github. (not used after that)
+
+## 4. Frequent items (core component 1) - frequent_items/
 Codes for frequent item sets creation and analysis is stored in the /frequent_items folder. 
 
-1) **build_baskets** : this is the first scipt that should be executed. It loads the water quality datasets using the **water_quality_loading** script and builds baskets to be used later. One basket corresponds to one sample but the samples taken into consideration are filtered to include only those, where at least one parameter exceeded the norm. This script also parses the *limits* columns to make it possible to compare the measured parameter value with the defined limit. 
+1) **[build_baskets.py](frequent_items/build_baskets.py)** : this is the first scipt that should be executed. It loads the water quality datasets using the **water_quality_loading** script and builds baskets to be used later. One basket corresponds to one sample but the samples taken into consideration are filtered to include only those, where at least one parameter exceeded the norm. This script also parses the *limits* columns to make it possible to compare the measured parameter value with the defined limit. 
 Returns : **baskets.json** stored in frequent_items/outputs.
 
-2) **apriori_algorithm**: loads baskets created by the previous script and implements the apriori algorithm to find frequent item sets, along with the association rules. Returns : saves 2 csv files **frequent_itemsets** and **association_rules** in frequent_items/outputs
+2) **[apriori_algorithm.py](frequent_items/apriori_algorithm.py)**: loads baskets created by the previous script and implements the apriori algorithm to find frequent item sets, along with the association rules. Returns : saves 2 csv files **frequent_itemsets.csv** and **association_rules.csv** in frequent_items/outputs
 
-3) **frequent_items_analysis** : the main notebook for analysing the results. It groups items
+3) **[frequent_items_analysis.ipynb](frequent_items/frequent_items_analysis.ipynb)** : the main notebook for analysing the results. It groups items
 into categories (bacteria, pesticides, minerals, ...), plots supports, lift and confidence,
 maps itemsets by department, and examines PFAS exceedances against Seveso industrial facilities.
 
 
-## 4. Clustering - core component 2
- TO DO 
+## 5. Clustering (core component 2) - clustering/
+1. **[build_top20_townn_dataset.py](clustering/build_top20_town_dataset.py)** :
+script to aggregate the water quality dataset into per-town statistics before running clustering algorithms. Creates **clustering/outputs/town_metrics_top20_2025.csv** (was redone after table exploration in the notebook below to include only 20 top parameters)
 
-## 5. Predictions - core component 3
+2. **[clustering_exploration.ipynb](clustering/clustering_exploration.ipynb)** : Notebook used to analyze the aggregated dataset and evaluate which parameters are suitable for clustering. The analysis showed that the full table has many missing values, so we restricted it to the 20 most widely measured parameters.
+Creates : **clustering/outputs/water_parameters_summary_2025.xlsx**
 
-Initial exploration work was done in the [exploration notebook](predictions/exploration.ipynb) and consisted of monthly water quality compliance prediction model based on weather data. It turned out to be unsuccesful and does not appear in the final report.
+3. **[clustering.ipynb](clustering/clustering.ipynb)** : Main clustering file, loads the aggregated dataset (outputs/town_metrics_top20_2025.csv) and builds clustering algorithms, which are then evaluated and interpreted.
 
-Main work is in [town profiling notebook](predictions/town_profiling.ipynb) and consists of predicting town profiles' labels obtained in the clustering part. Default labels used are the ones stored in output CSV at the end of the [clustering notebook](clustering/clustering.ipynb).
+
+
+## 6. Predictions (core component 3) - predictions/
+
+1. **[exploration.ipynb](predictions/exploration.ipynb)** : 
+    Initial exploration work was done in the exploration notebook and consisted of monthly water quality compliance prediction model based on weather data. It turned out to be unsuccesful and does not appear in the final report.
+
+2. **[town_profiling.ipynb](predictions/town_profiling.ipynb)**
+
+    Main work is in town profiling notebook and consists of predicting town profiles' labels obtained in the clustering part. Default labels used are the ones stored in output CSV at the end of the [clustering notebook](clustering/clustering.ipynb).
